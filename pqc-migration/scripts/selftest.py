@@ -638,6 +638,20 @@ def main():
               f"files={len(tig_files)} src={d_tig.get('pqcignore_source')}")
 
     install_script = os.path.join(skill_root, "scripts", "install_commands.py")
+
+    # ---- Issue #59: --dest pointing at an existing regular file is a clean usage error ----
+    with tempfile.TemporaryDirectory() as td59:
+        bad_dest = os.path.join(td59, "not_a_dir.txt")
+        with open(bad_dest, "w", encoding="utf-8") as f:
+            f.write("x")
+        p_bad_dest = subprocess.run([sys.executable, install_script, "--agent", "claude",
+                                     "--dest", bad_dest],
+                                    capture_output=True, text=True)
+        check("Issue #59: --dest existing file rejected cleanly (rc=2, stderr, no traceback)",
+              p_bad_dest.returncode == 2 and "is not a directory" in p_bad_dest.stderr
+              and "Traceback" not in p_bad_dest.stderr and not p_bad_dest.stdout,
+              f"rc={p_bad_dest.returncode} stderr={p_bad_dest.stderr!r}")
+
     with tempfile.TemporaryDirectory() as inst_dir:
         p_c1 = subprocess.run([sys.executable, install_script, "--agent", "codex", "--dest", inst_dir],
                               capture_output=True, text=True)
