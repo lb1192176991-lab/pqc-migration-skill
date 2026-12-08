@@ -637,6 +637,24 @@ def main():
               "excluded.py" not in tig_files and "rsa_0.py" in tig_files and "pqcignore_source" not in d_tig,
               f"files={len(tig_files)} src={d_tig.get('pqcignore_source')}")
 
+    # ---- Issue #58: trailing-slash directory globs in --exclude ----
+    with tempfile.TemporaryDirectory() as td58:
+        os.makedirs(os.path.join(td58, "fixtures", "sub"))
+        for rel58 in ("fixtures/a.py", "fixtures/sub/b.py", "keep.py"):
+            with open(os.path.join(td58, *rel58.split("/")), "w", encoding="utf-8") as f:
+                f.write("jwt.sign(p, k, { algorithm: 'RS256' });\n")
+        f58, _ = scan_repo.scan(td58, ["fixtures/"])
+        files58 = {x["file"].replace("\\", "/") for x in f58}
+        check("Issue #58: --exclude fixtures/ skips the directory and its contents",
+              not any(f.startswith("fixtures/") for f in files58) and "keep.py" in files58,
+              str(sorted(files58)))
+        f58b, _ = scan_repo.scan(td58, ["*/sub/*.py"])
+        files58b = {x["file"].replace("\\", "/") for x in f58b}
+        check("Issue #58: plain path globs still exclude via fnmatch",
+              "fixtures/sub/b.py" not in files58b and "fixtures/a.py" in files58b
+              and "keep.py" in files58b,
+              str(sorted(files58b)))
+
     install_script = os.path.join(skill_root, "scripts", "install_commands.py")
     with tempfile.TemporaryDirectory() as inst_dir:
         p_c1 = subprocess.run([sys.executable, install_script, "--agent", "codex", "--dest", inst_dir],

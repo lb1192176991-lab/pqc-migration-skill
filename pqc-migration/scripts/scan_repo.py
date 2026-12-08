@@ -221,6 +221,25 @@ def classify_path(rel: str) -> str:
     return "src"
 
 
+def _is_excluded(rel_posix: str, fn: str, excludes) -> bool:
+    """Check --exclude globs against a file's POSIX-style relative path.
+
+    A trailing-slash glob is a directory pattern (gitignore-style): it
+    excludes the directory itself and everything beneath it. Plain globs
+    keep the previous fnmatch behaviour against both the relative path
+    and the bare filename.
+    """
+    for g in excludes:
+        g_norm = g.replace("\\", "/")
+        if g_norm.endswith("/"):
+            clean = g_norm.rstrip("/")
+            if rel_posix == clean or rel_posix.startswith(clean + "/"):
+                return True
+        elif fnmatch.fnmatch(rel_posix, g_norm) or fnmatch.fnmatch(fn, g_norm):
+            return True
+    return False
+
+
 def iter_files(root, excludes, self_dir, pqcignore_rules=None, pqcignore_hits=None):
     gi_patterns = load_gitignore(root)
     pqcignore_rules = pqcignore_rules or []
@@ -260,7 +279,7 @@ def iter_files(root, excludes, self_dir, pqcignore_rules=None, pqcignore_hits=No
                 if pqcignore_hits is not None:
                     pqcignore_hits.append((rel_posix, matched[0], matched[1]))
                 continue
-            if any(fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(fn, g) for g in excludes):
+            if _is_excluded(rel_posix, fn, excludes):
                 continue
             try:
                 if os.path.getsize(path) > MAX_BYTES:
