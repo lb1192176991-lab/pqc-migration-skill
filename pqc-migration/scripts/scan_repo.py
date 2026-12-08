@@ -35,8 +35,9 @@ MAX_BYTES = 1_000_000
 MAX_LINE_LEN = 2000
 SEV_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2, "INFO": 3}
 
-MANIFESTS = ["package.json", "requirements*.txt", "pyproject.toml", "go.mod", "pom.xml",
-             "build.gradle*", "Cargo.toml", "Gemfile", "composer.json", "*.csproj"]
+MANIFESTS = ["package.json", "requirements*.txt", "pyproject.toml", "Pipfile",
+             "go.mod", "pom.xml", "build.gradle*", "Cargo.toml", "Gemfile",
+             "composer.json", "*.csproj", "Directory.Packages.props"]
 DOCKER_FILES = ["Dockerfile*", "docker-compose*.yml", "docker-compose*.yaml"]
 
 # (id, category, severity, regex, note, optional filename globs)
@@ -57,7 +58,7 @@ RULES = [
      "Managed or proxy TLS policy. Check whether a post-quantum policy / TLS 1.3 hybrid group is enabled.", None),
 
     ("old-runtime", "key-exchange", "LOW",
-     r"^\s*FROM\s+(?:node:(?:1[0-9]|20)\b|python:(?:2\.|3\.(?:[6-9]|10|11)\b))",
+     r"^\s*FROM\s+(?:node:(?:1[0-9]|20)\b|python:(?:2\.|3\.(?:[6-9]|10|11)\b)|golang:1\.(?:1[0-9]|2[0-3])\b)",
      "Older container base image likely ships OpenSSL < 3.5 (no ML-KEM TLS). Pin a runtime with OpenSSL 3.5+.", DOCKER_FILES),
 
     # ---- Encryption with asymmetric keys (HNDL) ----
@@ -84,7 +85,7 @@ RULES = [
      r"(SignPKCS1v15|SignPSS|SHA\d+withRSA|SHA\d+withECDSA|createSign\(|createVerify\(|RSA_sign|rsa\.sign|rsa\.verify|ssh-rsa|ecdsa-sha2)",
      "Classical signing/verification. Long-lived signatures (code, firmware, documents) are higher priority.", None),
     ("codesign", "signature", "MEDIUM",
-     r"(gpg\s+--sign|cosign\s+sign|signtool|jarsigner|codesign\s|minisign|openssl\s+dgst\s+-sign)",
+     r"(gpg\s+(?:--(?:sign|detach-sign|clearsign)|-s\b)|cosign\s+sign|signtool|jarsigner|codesign\s|minisign|openssl\s+dgst\s+-sign)",
      "Code/artifact signing. Long-lived: plan ML-DSA / SLH-DSA (or hybrid) as tooling matures.", None),
 
     # ---- Key / cert material ----
